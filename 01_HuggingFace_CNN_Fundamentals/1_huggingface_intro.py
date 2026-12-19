@@ -1,38 +1,34 @@
 
-# 1. INTRODUCTION TO HUGGING FACE HUB AND CIFAR-10
 
 from datasets import load_dataset
 from huggingface_hub import HfApi
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from pathlib import Path
 
-# Display Hugging Face Hub information
+OUTPUT_DIR = Path(__file__).resolve().parent
+
 api = HfApi()
 print("Hugging Face Hub connected successfully!")
 
-# Load CIFAR-10 dataset
 print("\nLoading CIFAR-10 dataset...")
 
 dataset = load_dataset("uoft-cs/cifar10")
 
-# Display dataset information
 print("\nDataset Information:")
 print(dataset)
 
 print("\nTraining samples:", len(dataset["train"]))
 print("Test samples:", len(dataset["test"]))
 
-# Display dataset features
 print("\nDataset Features:")
 print(dataset["train"].features)
 
-# Display class labels
 labels = dataset["train"].features["label"].names
 print("\nClass Labels:")
 print(labels)
 
-# Display sample images
 plt.figure(figsize=(12, 6))
 
 for i in range(10):
@@ -45,10 +41,9 @@ for i in range(10):
 
 plt.suptitle("CIFAR-10 Dataset Samples")
 plt.tight_layout()
-plt.savefig("cifar10_samples.png")
+plt.savefig(OUTPUT_DIR / "cifar10_samples.png")
 print("Sample images saved as cifar10_samples.png")
 
-# Dataset and model card information
 print("\nDataset Card:")
 print(dataset["train"].info.description[:1000])
 

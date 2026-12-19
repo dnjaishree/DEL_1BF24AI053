@@ -1,5 +1,8 @@
 
 import re
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
 import random
 import numpy as np
 import torch
@@ -11,10 +14,6 @@ import matplotlib.pyplot as plt
 from datasets import load_dataset
 from collections import Counter
 from torch.utils.data import Dataset, DataLoader
-
-# -------------------------------
-# 1. Configuration
-# -------------------------------
 
 SEED = 42
 random.seed(SEED)
@@ -30,10 +29,6 @@ EPOCHS = 3
 
 print("Using device:", DEVICE)
 
-# -------------------------------
-# 2. Load AG News dataset
-# -------------------------------
-
 print("\nLoading AG News dataset...")
 
 dataset = load_dataset("fancyzhx/ag_news")
@@ -44,15 +39,9 @@ test_data = dataset["test"].shuffle(seed=SEED).select(range(1000))
 print("Training samples:", len(train_data))
 print("Testing samples:", len(test_data))
 
-# -------------------------------
-# 3. Tokenization
-# -------------------------------
-
 def tokenize(text):
     return re.findall(r"\b[a-zA-Z]+\b", text.lower())
 
-
-# Build vocabulary using training text
 word_counts = Counter()
 
 for item in train_data:
@@ -65,7 +54,6 @@ for word, count in word_counts.most_common(VOCAB_SIZE - 2):
 
 print("Vocabulary size:", len(vocab))
 
-
 def encode_text(text):
     tokens = tokenize(text)
 
@@ -76,11 +64,6 @@ def encode_text(text):
     ids += [0] * (MAX_LENGTH - len(ids))
 
     return ids
-
-
-# -------------------------------
-# 4. Spelling error augmentation
-# -------------------------------
 
 def add_typo(word):
     if len(word) < 4:
@@ -106,7 +89,6 @@ def add_typo(word):
         replacement = random.choice(letters)
         return word[:index] + replacement + word[index + 1:]
 
-
 def corrupt_text(text):
     words = tokenize(text)
 
@@ -115,11 +97,6 @@ def corrupt_text(text):
             words[i] = add_typo(words[i])
 
     return " ".join(words)
-
-
-# -------------------------------
-# 5. Prepare PyTorch dataset
-# -------------------------------
 
 class NewsDataset(Dataset):
 
@@ -144,11 +121,6 @@ class NewsDataset(Dataset):
             torch.tensor(ids, dtype=torch.long),
             torch.tensor(label, dtype=torch.long)
         )
-
-
-# -------------------------------
-# 6. Mean pooled embedding model
-# -------------------------------
 
 class MeanPoolingModel(nn.Module):
 
@@ -176,11 +148,6 @@ class MeanPoolingModel(nn.Module):
         pooled = pooled / lengths
 
         return self.fc(pooled)
-
-
-# -------------------------------
-# 7. Multi-kernel 1D CNN
-# -------------------------------
 
 class MultiKernelCNN(nn.Module):
 
@@ -221,11 +188,6 @@ class MultiKernelCNN(nn.Module):
 
         return self.fc(combined)
 
-
-# -------------------------------
-# 8. Training and evaluation
-# -------------------------------
-
 def train_model(model, train_loader, epochs):
 
     model.to(DEVICE)
@@ -264,7 +226,6 @@ def train_model(model, train_loader, epochs):
             f"Loss: {total_loss / len(train_loader):.4f}"
         )
 
-
 def evaluate_model(model, loader):
 
     model.eval()
@@ -288,11 +249,6 @@ def evaluate_model(model, loader):
             total += labels.size(0)
 
     return 100 * correct / total
-
-
-# -------------------------------
-# 9. Create data loaders
-# -------------------------------
 
 train_clean = DataLoader(
     NewsDataset(train_data),
@@ -324,11 +280,6 @@ test_typos = DataLoader(
     batch_size=BATCH_SIZE
 )
 
-
-# -------------------------------
-# 10. Experiment 1: Baseline
-# -------------------------------
-
 print("\nTraining Mean Pooling Baseline...")
 
 baseline = MeanPoolingModel()
@@ -338,11 +289,6 @@ train_model(baseline, train_clean, EPOCHS)
 baseline_accuracy = evaluate_model(baseline, test_clean)
 
 print("Baseline Accuracy:", baseline_accuracy)
-
-
-# -------------------------------
-# 11. Experiment 2: CNN without extension
-# -------------------------------
 
 print("\nTraining Multi-Kernel CNN...")
 
@@ -355,11 +301,6 @@ cnn_typo_accuracy = evaluate_model(cnn_clean, test_typos)
 
 print("CNN Clean Accuracy:", cnn_accuracy)
 print("CNN Typo Accuracy:", cnn_typo_accuracy)
-
-
-# -------------------------------
-# 12. Experiment 3: CNN with extension
-# -------------------------------
 
 print("\nTraining CNN with Spelling Error Augmentation...")
 
@@ -377,11 +318,6 @@ augmented_typo_accuracy = evaluate_model(
 
 print("Augmented CNN Clean Accuracy:", augmented_accuracy)
 print("Augmented CNN Typo Accuracy:", augmented_typo_accuracy)
-
-
-# -------------------------------
-# 13. Ablation comparison
-# -------------------------------
 
 models = [
     "Mean Pooling",
@@ -428,7 +364,7 @@ plt.ylim(0, 100)
 plt.legend()
 plt.tight_layout()
 
-plt.savefig("ag_news_ablation.png")
+plt.savefig(SCRIPT_DIR / "ag_news_ablation.png")
 
 print("\nComparison graph saved as ag_news_ablation.png")
 print("\nProgram 6 completed successfully!")

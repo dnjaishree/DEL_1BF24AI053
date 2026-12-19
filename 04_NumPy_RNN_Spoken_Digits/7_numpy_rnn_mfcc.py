@@ -1,4 +1,9 @@
 import os
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = SCRIPT_DIR.parent
+DATA_DIR = PROJECT_DIR / "data"
 import zipfile
 import urllib.request
 import numpy as np
@@ -8,23 +13,23 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-DATASET_PATH = "data/free-spoken-digit-dataset-master/recordings"
+DATASET_PATH = str(DATA_DIR / "free-spoken-digit-dataset-master" / "recordings")
 
 if not os.path.exists(DATASET_PATH):
     print("Downloading spoken digit dataset...")
 
-    os.makedirs("data", exist_ok=True)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     url = "https://github.com/Jakobovski/free-spoken-digit-dataset/archive/refs/heads/master.zip"
 
-    zip_path = "data/fsdd.zip"
+    zip_path = str(DATA_DIR / "fsdd.zip")
 
     urllib.request.urlretrieve(url, zip_path)
 
     print("Extracting dataset...")
 
     with zipfile.ZipFile(zip_path, "r") as zip_ref:
-        zip_ref.extractall("data")
+        zip_ref.extractall(DATA_DIR)
 
     os.remove(zip_path)
 
@@ -32,8 +37,6 @@ if not os.path.exists(DATASET_PATH):
 
 print("Dataset ready!")
 
-
-# Load audio and extract MFCC features
 def extract_mfcc(file_path, max_length=40):
     audio, sr = librosa.load(file_path, sr=8000)
     mfcc = librosa.feature.mfcc(
@@ -44,7 +47,6 @@ def extract_mfcc(file_path, max_length=40):
         hop_length=128
     )
 
-    # Make all sequences the same length
     if mfcc.shape[1] < max_length:
         mfcc = np.pad(
             mfcc,
@@ -55,8 +57,6 @@ def extract_mfcc(file_path, max_length=40):
 
     return mfcc.T
 
-
-# Load dataset
 X = []
 y = []
 
@@ -72,7 +72,6 @@ for filename in os.listdir(DATASET_PATH):
 X = np.array(X)
 y = np.array(y)
 
-# Normalize features
 X = (X - X.mean()) / (X.std() + 1e-8)
 
 print("Dataset loaded successfully!")
@@ -81,17 +80,10 @@ print("Labels shape:", y.shape)
 print("Number of recordings:", len(X))
 print("Number of classes:", len(np.unique(y)))
 
-
-# ==========================================
-# 2. NUMPY RNN WITH BACKPROPAGATION THROUGH TIME
-# ==========================================
-
 print("\nImplementing NumPy RNN...")
 
-# Reproducibility
 np.random.seed(42)
 
-# Train-test split
 indices = np.random.permutation(len(X))
 split = int(0.8 * len(X))
 
@@ -101,12 +93,10 @@ test_idx = indices[split:]
 X_train, X_test = X[train_idx], X[test_idx]
 y_train, y_test = y[train_idx], y[test_idx]
 
-# RNN dimensions
 INPUT_SIZE = 13
 HIDDEN_SIZE = 32
 OUTPUT_SIZE = 10
 
-# Initialize parameters
 Wx = np.random.randn(INPUT_SIZE, HIDDEN_SIZE) * 0.1
 Wh = np.random.randn(HIDDEN_SIZE, HIDDEN_SIZE) * 0.1
 bh = np.zeros((1, HIDDEN_SIZE))
@@ -114,15 +104,9 @@ bh = np.zeros((1, HIDDEN_SIZE))
 Wy = np.random.randn(HIDDEN_SIZE, OUTPUT_SIZE) * 0.1
 by = np.zeros((1, OUTPUT_SIZE))
 
-
-# ==========================================
-# 3. FORWARD PROPAGATION
-# ==========================================
-
 def softmax(logits):
     exp_values = np.exp(logits - np.max(logits, axis=1, keepdims=True))
     return exp_values / np.sum(exp_values, axis=1, keepdims=True)
-
 
 def forward(X_batch):
 
@@ -147,11 +131,6 @@ def forward(X_batch):
 
     return probabilities, states
 
-
-# ==========================================
-# 4. LOSS FUNCTION
-# ==========================================
-
 def calculate_loss(probabilities, labels):
 
     batch_size = len(labels)
@@ -161,11 +140,6 @@ def calculate_loss(probabilities, labels):
     ]
 
     return -np.mean(np.log(correct_probabilities + 1e-9))
-
-
-# ==========================================
-# 5. BACKPROPAGATION THROUGH TIME
-# ==========================================
 
 def backward(X_batch, labels, probabilities, states):
 
@@ -178,20 +152,17 @@ def backward(X_batch, labels, probabilities, states):
     dWy = np.zeros_like(Wy)
     dby = np.zeros_like(by)
 
-    # Gradient of softmax and cross-entropy
     dlogits = probabilities.copy()
 
     dlogits[np.arange(batch_size), labels] -= 1
 
     dlogits /= batch_size
 
-    # Output layer gradients
     dWy = states[-1].T @ dlogits
     dby = np.sum(dlogits, axis=0, keepdims=True)
 
     dh = dlogits @ Wy.T
 
-    # Backpropagation through time
     for t in reversed(range(time_steps)):
 
         current_state = states[t + 1]
@@ -217,11 +188,6 @@ def backward(X_batch, labels, probabilities, states):
 
     return gradients
 
-
-# ==========================================
-# 6. NUMERICAL GRADIENT VERIFICATION
-# ==========================================
-
 print("\nChecking gradients numerically...")
 
 sample_X = X_train[:1]
@@ -232,7 +198,6 @@ probabilities, states = forward(sample_X)
 gradients = backward(
     sample_X, sample_y, probabilities, states
 )
-
 
 def numerical_gradient(parameter, index):
 
@@ -251,7 +216,6 @@ def numerical_gradient(parameter, index):
 
     return (loss1 - loss2) / (2 * epsilon)
 
-
 for name, parameter in [
     ("Wx", Wx),
     ("Wh", Wh),
@@ -269,11 +233,6 @@ for name, parameter in [
         f"Numerical={numerical:.8f}, "
         f"Difference={difference:.8e}"
     )
-
-
-# ==========================================
-# 7. TRAIN THE RNN
-# ==========================================
 
 print("\nTraining NumPy RNN...")
 
@@ -294,19 +253,16 @@ for epoch in range(EPOCHS):
         batch_X = X_train[batch_indices]
         batch_y = y_train[batch_indices]
 
-        # Forward pass
         probabilities, states = forward(batch_X)
 
         loss = calculate_loss(probabilities, batch_y)
 
         total_loss += loss
 
-        # Backward pass
         gradients = backward(
             batch_X, batch_y, probabilities, states
         )
 
-        # Update parameters
         Wx[:] -= LEARNING_RATE * gradients["Wx"]
         Wh[:] -= LEARNING_RATE * gradients["Wh"]
         bh[:] -= LEARNING_RATE * gradients["bh"]
@@ -323,11 +279,6 @@ for epoch in range(EPOCHS):
         f"Loss: {average_loss:.4f}"
     )
 
-
-# ==========================================
-# 8. EVALUATE SPOKEN DIGIT CLASSIFICATION
-# ==========================================
-
 print("\nEvaluating RNN...")
 
 probabilities, states = forward(X_test)
@@ -337,11 +288,6 @@ predictions = np.argmax(probabilities, axis=1)
 accuracy = np.mean(predictions == y_test) * 100
 
 print("Test Accuracy:", round(accuracy, 2), "%")
-
-
-# ==========================================
-# 9. VISUALIZE HIDDEN STATE EVOLUTION
-# ==========================================
 
 print("\nVisualizing hidden states...")
 
@@ -370,14 +316,9 @@ plt.title("RNN Hidden State Evolution")
 
 plt.tight_layout()
 
-plt.savefig("rnn_hidden_states.png")
+plt.savefig(SCRIPT_DIR / "rnn_hidden_states.png")
 
 print("Hidden state visualization saved!")
-
-
-# ==========================================
-# 10. FINAL RESULTS
-# ==========================================
 
 print("\n========== FINAL RESULTS ==========")
 

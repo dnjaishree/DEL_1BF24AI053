@@ -21,8 +21,6 @@ def max_pooling(image, pool_size=2, stride=2):
 
     return output
 
-
-# Input image
 image = np.array([
     [1, 3, 2, 4],
     [5, 6, 1, 2],
@@ -33,15 +31,12 @@ image = np.array([
 print("Original Image:")
 print(image)
 
-# Experiment 1: 2x2 Max Pooling, Stride 2
 print("\n2x2 Max Pooling, Stride=2:")
 print(max_pooling(image, pool_size=2, stride=2))
 
-# Experiment 2: 2x2 Max Pooling, Stride 1
 print("\n2x2 Max Pooling, Stride=1:")
 print(max_pooling(image, pool_size=2, stride=1))
 
-# Experiment 3: 3x3 Max Pooling, Stride 1
 print("\n3x3 Max Pooling, Stride=1:")
 print(max_pooling(image, pool_size=3, stride=1))
 

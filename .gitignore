@@ -11,3 +11,8 @@ __pycache__/
 
 # Model weights
 *.pth
+# Locally bundled spoken-digit dataset copy
+/free-spoken-digit-dataset-master/
+
+# Keep the existing CIFAR-10 checkpoint with practical 4
+!/01_HuggingFace_CNN_Fundamentals/cifar10_cnn.pth
